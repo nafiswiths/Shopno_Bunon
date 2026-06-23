@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Slip — Grameen Nari Bazar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .slip-container {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+            overflow: hidden;
+        }
+
+        /* ── Slip Header ── */
+        .slip-header {
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            padding: 24px;
+            color: white;
+            text-align: center;
+        }
+
+        .slip-header h1 { font-size: 22px; }
+        .slip-header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+        /* ── Status Banner ── */
+        .status-banner {
+            padding: 16px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .status-paid {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* ── Slip Body ── */
+        .slip-body { padding: 24px; }
+
+        .slip-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 12px 0;
+            border-bottom: 1px dashed #e0e0e0;
+        }
+
+        .slip-row:last-child { border-bottom: none; }
+
+        .slip-label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 600;
+            min-width: 140px;
+        }
+
+        .slip-value {
+            font-size: 14px;
+            color: #333;
+            text-align: right;
+            flex: 1;
+        }
+
+        .slip-value.highlight {
+            color: #1a472a;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        /* ── Products Section ── */
+        .products-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+        }
+
+        .products-section h4 {
+            color: #1a472a;
+            font-size: 14px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .product-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+            color: #444;
+        }
+
+        /* ── Divider ── */
+        .divider {
+            border: none;
+            border-top: 2px dashed #e0e0e0;
+            margin: 16px 0;
+        }
+
+        /* ── Slip Footer ── */
+        .slip-footer {
+            padding: 16px 24px;
+            background: #f8f9fa;
+            text-align: center;
+        }
+
+        .slip-footer p {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .slip-id {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1a472a;
+        }
+
+        /* ── Action Buttons ── */
+        .slip-actions {
+            padding: 20px 24px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-print {
+            flex: 1; padding: 12px;
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            color: white; border: none;
+            border-radius: 8px; cursor: pointer;
+            font-size: 14px; font-weight: 600;
+        }
+
+        .btn-orders {
+            flex: 1; padding: 12px;
+            background: white; color: #1a472a;
+            border: 2px solid #2d6a4f;
+            border-radius: 8px; cursor: pointer;
+            font-size: 14px; font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media print {
+            .slip-actions { display: none; }
+            body { background: white; }
+            .slip-container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="slip-container">
+
+    <!-- Header -->
+    <div class="slip-header">
+        <h1>🌿 Grameen Nari Bazar</h1>
+        <p>Payment Slip</p>
+    </div>
+
+    <!-- Payment Status Banner -->
+    <div th:if="${slip.paymentStatus == 'PAID'}"
+         class="status-banner status-paid">
+        ✅ Payment Confirmed — PAID
+    </div>
+
+    <div th:if="${slip.paymentStatus == 'PENDING'}"
+         class="status-banner status-pending">
+        💵 Cash on Delivery — PENDING
+    </div>
+
+    <!-- Slip Body -->
+    <div class="slip-body">
+
+        <!-- Order Info -->
+        <div class="slip-row">
+            <span class="slip-label">Order ID</span>
+            <span class="slip-value"
+                  th:text="'#' + ${slip.orderId}">ID</span>
+        </div>
+
+        <div class="slip-row">
+            <span class="slip-label">Order Date</span>
+            <span class="slip-value"
+                  th:text="${#temporals.format(slip.orderDate,
+                            'dd MMM yyyy, hh:mm a')}">Date</span>
+        </div>
+
+        <hr class="divider"/>
+
+        <!-- Buyer Info -->
+        <div class="slip-row">
+            <span class="slip-label">Buyer Name</span>
+            <span class="slip-value"
+                  th:text="${slip.buyerName}">Name</span>
+        </div>
+
+        <div class="slip-row">
+            <span class="slip-label">Buyer Phone</span>
+            <span class="slip-value"
+                  th:text="${slip.buyerPhone}">Phone</span>
+        </div>
+
+        <div class="slip-row">
+            <span class="slip-label">Delivery Address</span>
+            <span class="slip-value"
+                  th:text="${slip.deliveryAddress}">Address</span>
+        </div>
+
+        <hr class="divider"/>
+
+        <!-- Seller Info -->
+        <div class="slip-row">
+            <span class="slip-label">Shop Name</span>
+            <span class="slip-value"
+                  th:text="${slip.sellerName}">Shop</span>
+        </div>
+
+        <hr class="divider"/>
+
+        <!-- Products -->
+        <div class="products-section">
+            <h4>📦 Order Items</h4>
+            <div th:each="item : ${orderDetails}" class="product-row">
+                <span th:text="${item.product.name}">Product</span>
+                <span th:text="'x' + ${item.quantity} + ' — ৳ '
+                              + ${item.subTotal}">Qty</span>
+            </div>
+        </div>
+
+        <hr class="divider"/>
+
+        <!-- Payment Info -->
+        <div class="slip-row">
+            <span class="slip-label">Payment Method</span>
+            <span class="slip-value"
+                  th:text="${slip.paymentMethod}">Method</span>
+        </div>
+
+        <div class="slip-row" th:if="${slip.paidAt != null}">
+            <span class="slip-label">Paid At</span>
+            <span class="slip-value"
+                  th:text="${#temporals.format(slip.paidAt,
+                            'dd MMM yyyy, hh:mm a')}">Time</span>
+        </div>
+
+        <!-- Total -->
+        <div class="slip-row">
+            <span class="slip-label">মোট Amount</span>
+            <span class="slip-value highlight"
+                  th:text="'৳ ' + ${slip.totalAmount}">Total</span>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="slip-footer">
+        <p>ধন্যবাদ Grameen Nari Bazar এ order করার জন্য!</p>
+        <p class="slip-id"
+           th:text="'Slip ID: GNB-' + ${slip.orderId}">Slip ID</p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="slip-actions">
+        <button class="btn-print" onclick="window.print()">
+            🖨️ Print করুন
+        </button>
+        <a th:href="@{/buyer/orders}" class="btn-orders">
+            📦 My Orders
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>

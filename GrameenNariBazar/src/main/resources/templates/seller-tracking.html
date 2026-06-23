@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Tracking —স্বপ্নবুনন</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .navbar h1 { font-size: 20px; }
+        .nav-links { display: flex; gap: 15px; }
+        .nav-links a {
+            color: white; text-decoration: none;
+            font-size: 14px; padding: 7px 14px;
+            border-radius: 6px; transition: background 0.3s;
+        }
+        .nav-links a:hover { background: rgba(255,255,255,0.2); }
+        .nav-links a.logout { background: rgba(255,255,255,0.2); }
+
+        .main { padding: 30px; max-width: 800px; margin: 0 auto; }
+
+        .page-header { margin-bottom: 24px; }
+        .page-header h2 { color: #1a472a; font-size: 22px; }
+        .page-header p { color: #666; font-size: 14px; margin-top: 5px; }
+
+        /* ── Current Status ── */
+        .current-status {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 5px solid #2d6a4f;
+        }
+
+        .current-status h3 { color: #1a472a; margin-bottom: 12px; }
+
+        .status-big {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2d6a4f;
+            padding: 12px 20px;
+            background: #f0fff4;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        /* ── Timeline ── */
+        .timeline {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .timeline h3 {
+            color: #1a472a; font-size: 18px;
+            margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 19px;
+            top: 40px;
+            width: 2px;
+            height: calc(100% - 10px);
+            background: #e0e0e0;
+        }
+
+        .timeline-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #2d6a4f;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .timeline-content { flex: 1; }
+
+        .timeline-status {
+            font-weight: 700;
+            font-size: 15px;
+            color: #1a472a;
+        }
+
+        .timeline-note {
+            font-size: 13px;
+            color: #666;
+            margin-top: 3px;
+        }
+
+        .timeline-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 3px;
+        }
+
+        .status-icons {
+            assigned: '📋';
+        }
+
+        .no-data {
+            text-align: center; padding: 40px;
+            color: #999; font-size: 15px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #2d6a4f;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .back-btn:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <div><h1>স্বপ্নবুনন</h1></div>
+    <div class="nav-links">
+        <a th:href="@{/seller/dashboard}">Dashboard</a>
+        <a th:href="@{/seller/products}">Products</a>
+        <a th:href="@{/seller/orders}">Orders</a>
+        <a th:href="@{/logout}" class="logout">Logout</a>
+    </div>
+</div>
+
+<div class="main">
+
+    <a th:href="@{/seller/orders}" class="back-btn">← Orders এ ফিরে যান</a>
+
+    <div class="page-header">
+        <h2>🚴 Delivery Tracking</h2>
+        <p th:text="'Order #' + ${orderId}">Order ID</p>
+    </div>
+
+    <!-- Current Status -->
+    <div class="current-status" th:if="${latestTracking != null}">
+        <h3>বর্তমান অবস্থান</h3>
+        <div class="status-big"
+             th:text="${latestTracking.get().status}">
+            Status
+        </div>
+        <p style="margin-top:12px; color:#666; font-size:14px;"
+           th:text="${latestTracking.get().note}">Note</p>
+    </div>
+
+    <!-- Tracking Timeline -->
+    <div class="timeline">
+        <h3>📍 Tracking History</h3>
+
+        <div th:if="${#lists.isEmpty(trackingHistory)}" class="no-data">
+            এখনো কোনো tracking update নেই
+        </div>
+
+        <div th:each="track : ${trackingHistory}" class="timeline-item">
+            <div class="timeline-dot">
+                <span th:switch="${track.status.name()}">
+                    <span th:case="'assigned'">📋</span>
+                    <span th:case="'picked_up'">📦</span>
+                    <span th:case="'on_the_way'">🚴</span>
+                    <span th:case="'nearby'">📍</span>
+                    <span th:case="'delivered'">✅</span>
+                    <span th:case="*">📌</span>
+                </span>
+            </div>
+            <div class="timeline-content">
+                <div class="timeline-status"
+                     th:text="${track.status}">Status</div>
+                <div class="timeline-note"
+                     th:text="${track.note}">Note</div>
+                <div class="timeline-time"
+                     th:text="${#temporals.format(track.updatedAt,
+                               'dd MMM yyyy, hh:mm a')}">
+                    Time
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

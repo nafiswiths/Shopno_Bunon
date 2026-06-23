@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaint — Grameen Nari Bazar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #c0392b, #e74c3c);
+            padding: 24px;
+            color: white;
+            text-align: center;
+        }
+
+        .header h2 { font-size: 20px; }
+        .header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+        .body { padding: 28px; }
+
+        .order-info {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .order-info span {
+            font-weight: 700;
+            color: #1a472a;
+        }
+
+        .form-group { margin-bottom: 18px; }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 8px;
+        }
+
+        select, textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            font-family: 'Segoe UI', sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, textarea:focus {
+            border-color: #e74c3c;
+        }
+
+        /* ── Issue Type Options ── */
+        .issue-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .issue-option {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .issue-option:has(input:checked) {
+            border-color: #e74c3c;
+            background: #fff5f5;
+        }
+
+        .issue-option input { display: none; }
+
+        .issue-option .i-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+
+        .issue-option .i-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #c0392b, #e74c3c);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn-submit:hover { opacity: 0.9; }
+
+        .btn-cancel {
+            width: 100%;
+            padding: 11px;
+            background: white;
+            color: #666;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 10px;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+
+        .btn-cancel:hover { background: #f8f9fa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+        <h2>⚠️ Complaint করুন</h2>
+        <p>আপনার সমস্যা আমাদের জানান</p>
+    </div>
+
+    <div class="body">
+
+        <!-- Order Info -->
+        <div class="order-info">
+            Order ID: <span th:text="'#' + ${orderId}">ID</span>
+        </div>
+
+        <!-- Complaint Form -->
+        <form th:action="@{/buyer/complaint/add}" method="post">
+
+            <input type="hidden" name="orderId"
+                   th:value="${orderId}"/>
+
+            <!-- Issue Type -->
+            <div class="form-group">
+                <label>সমস্যার ধরন</label>
+                <div class="issue-options">
+
+                    <div class="issue-option">
+                        <input type="radio" name="issueType"
+                               value="late_delivery" id="i1"/>
+                        <label for="i1">
+                            <div class="i-icon">⏰</div>
+                            <div class="i-label">Late Delivery</div>
+                        </label>
+                    </div>
+
+                    <div class="issue-option">
+                        <input type="radio" name="issueType"
+                               value="wrong_product" id="i2"/>
+                        <label for="i2">
+                            <div class="i-icon">❌</div>
+                            <div class="i-label">Wrong Product</div>
+                        </label>
+                    </div>
+
+                    <div class="issue-option">
+                        <input type="radio" name="issueType"
+                               value="damaged_product" id="i3"/>
+                        <label for="i3">
+                            <div class="i-icon">💔</div>
+                            <div class="i-label">Damaged Product</div>
+                        </label>
+                    </div>
+
+                    <div class="issue-option">
+                        <input type="radio" name="issueType"
+                               value="missing_item" id="i4"/>
+                        <label for="i4">
+                            <div class="i-icon">📦</div>
+                            <div class="i-label">Missing Item</div>
+                        </label>
+                    </div>
+
+                    <div class="issue-option">
+                        <input type="radio" name="issueType"
+                               value="other" id="i5"/>
+                        <label for="i5">
+                            <div class="i-icon">💬</div>
+                            <div class="i-label">Other</div>
+                        </label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+                <label>বিস্তারিত লিখুন</label>
+                <textarea name="description" rows="4"
+                          placeholder="আপনার সমস্যা বিস্তারিত
+                          লিখুন..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                ⚠️ Complaint Submit করুন
+            </button>
+
+        </form>
+
+        <a th:href="@{/buyer/orders}" class="btn-cancel">
+            Cancel — Orders এ ফিরে যান
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

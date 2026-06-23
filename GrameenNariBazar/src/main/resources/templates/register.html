@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — GrameenCraft</title>
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+    <script th:src="@{/translations/en.js}"></script>
+    <script th:src="@{/translations/bn.js}"></script>
+    <script th:src="@{/js/translations.js}"></script>
+</head>
+<body class="animate-on-load">
+
+<!-- Floating Language Switcher -->
+<div style="position: absolute; top: 1.5rem; right: 1.5rem; z-index: 100;" class="lang-switcher">
+    <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+    <span>|</span>
+    <button class="lang-btn" data-lang="bn" onclick="setLanguage('bn')">বাং</button>
+</div>
+
+<div class="auth-wrapper">
+    <!-- Left Screen (Artisan Cover Overlay) -->
+    <div class="auth-split-left">
+        <div class="auth-overlay-content">
+            <h2 data-i18n="register_title">Create your account</h2>
+            <p data-i18n="register_sub">Join our global community supporting village artisans.</p>
+        </div>
+    </div>
+    
+    <!-- Right Screen (Modern Step-by-Step Register Form) -->
+    <div class="auth-split-right">
+        <div class="auth-container" style="max-width: 520px; padding: 2.5rem;">
+            <div class="auth-logo" style="margin-bottom: 2rem;">
+                <h1 style="font-family:'Playfair Display', serif; color: var(--accent-color); font-weight:700;">GRAMEENCRAFT</h1>
+                <p data-i18n="subtitle" style="font-size:0.75rem; letter-spacing:1px; margin-top:5px;">Handmade Heritage From Rural Bangladesh</p>
+            </div>
+
+            <!-- Progress Bar Tracker -->
+            <div class="register-progress-bar">
+                <div class="progress-line" id="progressLine" style="width: 0%;"></div>
+                <div class="step-node active" id="node1">1 <span data-i18n="register_step_1">Personal Info</span></div>
+                <div class="step-node" id="node2">2 <span data-i18n="register_step_2">Account Info</span></div>
+                <div class="step-node" id="node3" style="display: none;">3 <span data-i18n="register_step_3">Artisan Details</span></div>
+            </div>
+
+            <!-- Error Alerts -->
+            <div class="alert alert-error" th:if="${error}" style="margin-bottom: 1.5rem; background: #FFF1F0; color: #A34848; padding: 0.875rem 1.25rem; border-radius: var(--border-radius-sm); border: 1px solid #FAD1D1; font-size: 0.9rem; display: flex; align-items: center; gap: 0.75rem;">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span th:text="${error}"></span>
+            </div>
+
+            <form th:action="@{/register}" method="post" id="registerForm">
+                
+                <!-- STEP 1: Personal Info -->
+                <div class="form-step-content active" id="step1">
+                    <div class="floating-group">
+                        <input type="text" class="floating-control" name="name" id="name" placeholder=" " required/>
+                        <label class="floating-label" for="name" data-i18n="register_name">Full Name</label>
+                    </div>
+
+                    <div class="floating-group">
+                        <input type="email" class="floating-control" name="email" id="email" placeholder=" " required/>
+                        <label class="floating-label" for="email" data-i18n="register_email">Email Address</label>
+                    </div>
+
+                    <div class="floating-group">
+                        <input type="text" class="floating-control" name="phone" id="phone" placeholder=" " required/>
+                        <label class="floating-label" for="phone" data-i18n="register_phone">Phone Number</label>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Account Details & Role Selection -->
+                <div class="form-step-content" id="step2">
+                    <div class="floating-group">
+                        <input type="password" class="floating-control" name="password" id="password" placeholder=" " required autocomplete="new-password"/>
+                        <label class="floating-label" for="password" data-i18n="login_password_label">Password</label>
+                    </div>
+
+                    <div class="floating-group">
+                        <input type="text" class="floating-control" name="address" id="address" placeholder=" "/>
+                        <label class="floating-label" for="address" data-i18n="register_address">Default Delivery Address</label>
+                    </div>
+
+                    <div class="floating-group">
+                        <select class="floating-control" name="role" id="roleSelect" onchange="handleRoleChange()" required style="padding-top: 0.5rem; padding-bottom: 0.5rem;">
+                            <option value="" data-i18n="register_role_select">-- Select Account Type --</option>
+                            <option value="buyer" data-i18n="register_role_buyer">Buyer — I want to shop</option>
+                            <option value="seller" data-i18n="register_role_seller">Seller — I want to sell</option>
+                        </select>
+                        <!-- Fallback label standard style for selects -->
+                        <label class="floating-label" for="roleSelect" style="transform: translateY(-90%) scale(0.78); top: 14px; color: var(--accent-color);" data-i18n="register_role">Account Type</label>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Shop Information (Only for Sellers) -->
+                <div class="form-step-content" id="step3">
+                    <div style="background: rgba(166, 124, 82, 0.05); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1.5rem; margin-bottom: 1.5rem;">
+                        <h4 style="font-family:'Playfair Display', serif; color: var(--accent-color); margin-bottom: 1rem; font-size:1.1rem;">🏪 Artisan Shop Setup</h4>
+                        
+                        <div class="floating-group">
+                            <input type="text" class="floating-control" name="shopName" id="shopName" placeholder=" "/>
+                            <label class="floating-label" for="shopName" data-i18n="register_shop_name">Shop Name</label>
+                        </div>
+
+                        <div class="floating-group">
+                            <input type="text" class="floating-control" name="nidNumber" id="nidNumber" placeholder=" "/>
+                            <label class="floating-label" for="nidNumber" data-i18n="register_nid">NID Number</label>
+                        </div>
+
+                        <div class="floating-group" style="margin-bottom:0;">
+                            <textarea class="floating-control" name="shopDescription" id="shopDescription" placeholder=" " style="height: 90px; padding-top: 1.25rem; resize: none;"></textarea>
+                            <label class="floating-label" for="shopDescription" data-i18n="register_shop_desc">Shop Description</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="step-buttons-container">
+                    <button type="button" class="btn btn-outline" id="prevBtn" onclick="navigateStep(-1)" style="visibility: hidden;">← Back</button>
+                    <button type="button" class="btn btn-primary" id="nextBtn" onclick="navigateStep(1)">Next →</button>
+                </div>
+            </form>
+
+            <div style="text-align: center; margin-top: 2rem; font-size: 0.9rem; color: var(--text-muted);">
+                <span data-i18n="register_has_account">Already have an account?</span>
+                <a th:href="@{/login}" class="forgot-link" style="margin-left: 0.25rem;" data-i18n="register_login_link">Login here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentStep = 1;
+    let totalSteps = 2; // Default to 2 for buyers
+
+    function handleRoleChange() {
+        const role = document.getElementById('roleSelect').value;
+        const node3 = document.getElementById('node3');
+        const shopName = document.getElementById('shopName');
+        const nidNumber = document.getElementById('nidNumber');
+        
+        if (role === 'seller') {
+            totalSteps = 3;
+            node3.style.display = 'flex';
+            // Set fields as required for Seller
+            shopName.required = true;
+            nidNumber.required = true;
+        } else {
+            totalSteps = 2;
+            node3.style.display = 'none';
+            // Remove required for Buyer
+            shopName.required = false;
+            nidNumber.required = false;
+        }
+        updateProgressBar();
+    }
+
+    function navigateStep(direction) {
+        // Validate fields in current step before moving forward
+        if (direction === 1) {
+            const currentStepEl = document.getElementById(`step${currentStep}`);
+            const inputs = currentStepEl.querySelectorAll('input, select, textarea');
+            let allValid = true;
+            
+            inputs.forEach(input => {
+                if (!input.checkValidity()) {
+                    input.reportValidity();
+                    allValid = false;
+                }
+            });
+            
+            if (!allValid) return;
+        }
+
+        // Apply changes
+        currentStep += direction;
+
+        // If we exceed final step, submit form!
+        if (currentStep > totalSteps) {
+            document.getElementById('registerForm').submit();
+            return;
+        }
+
+        // Show/hide step panels
+        document.querySelectorAll('.form-step-content').forEach((step, idx) => {
+            if (idx + 1 === currentStep) {
+                step.classList.add('active');
+            } else {
+                step.classList.remove('active');
+            }
+        });
+
+        // Toggle visibility of Back button
+        const prevBtn = document.getElementById('prevBtn');
+        if (currentStep === 1) {
+            prevBtn.style.visibility = 'hidden';
+        } else {
+            prevBtn.style.visibility = 'visible';
+        }
+
+        // Change Next button text to Submit/Register on final step
+        const nextBtn = document.getElementById('nextBtn');
+        if (currentStep === totalSteps) {
+            nextBtn.setAttribute('data-i18n', 'register_btn');
+            nextBtn.innerText = translations[currentLang]['register_btn'] || 'Register';
+        } else {
+            nextBtn.removeAttribute('data-i18n');
+            nextBtn.innerText = 'Next →';
+        }
+
+        updateProgressBar();
+    }
+
+    function updateProgressBar() {
+        const progressLine = document.getElementById('progressLine');
+        
+        // Calculate progress percentage
+        let percentage = 0;
+        if (totalSteps === 3) {
+            percentage = ((currentStep - 1) / 2) * 100;
+        } else {
+            percentage = (currentStep - 1) * 100;
+        }
+        progressLine.style.width = `${percentage}%`;
+
+        // Update node classes
+        for (let i = 1; i <= 3; i++) {
+            const node = document.getElementById(`node${i}`);
+            if (!node) continue;
+            
+            if (i < currentStep) {
+                node.className = 'step-node completed';
+            } else if (i === currentStep) {
+                node.className = 'step-node active';
+            } else {
+                node.className = 'step-node';
+            }
+        }
+    }
+</script>
+
+</body>
+</html>

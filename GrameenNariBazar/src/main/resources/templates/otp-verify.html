@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP Verify — স্বপ্নবুনন</title>
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+    <style>
+        .icon { font-size: 3rem; margin-bottom: 1rem; }
+        .email-text { color: var(--primary-color); font-weight: 700; margin-bottom: 2rem; }
+        .otp-inputs { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.5rem; }
+        .otp-box {
+            width: 3.5rem; height: 4rem;
+            border: 2px solid rgba(5, 150, 105, 0.2);
+            border-radius: var(--border-radius-sm);
+            font-size: 1.5rem; font-weight: 700; text-align: center;
+            background: var(--input-bg); color: var(--text-primary);
+            transition: var(--transition); outline: none;
+        }
+        .otp-box:focus { border-color: var(--primary-color); background: #fff; box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.1); }
+        .timer { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem; }
+        .timer span { color: var(--primary-color); font-weight: 700; }
+        .btn-resend { width: 100%; margin-bottom: 1rem; }
+        .back-link { font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+    <div class="auth-container glass-card">
+
+        <div class="icon">📧</div>
+        <div class="auth-logo" style="margin-bottom: 0.5rem;">
+            <h1>OTP Verify</h1>
+            <p>আপনার email এ একটি OTP পাঠানো হয়েছে</p>
+        </div>
+        <p class="email-text" th:text="${email}">email@example.com</p>
+
+        <div class="alert alert-error" th:if="${error}">
+            <span th:text="${error}"></span>
+        </div>
+        <div class="alert alert-success" th:if="${success}">
+            <span th:text="${success}"></span>
+        </div>
+
+        <form th:action="@{/otp-verify}" method="post" id="otpForm">
+            <input type="hidden" name="otp" id="otpHidden"/>
+
+            <div class="otp-inputs">
+                <input type="text" maxlength="1" class="otp-box" id="otp1" inputmode="numeric"/>
+                <input type="text" maxlength="1" class="otp-box" id="otp2" inputmode="numeric"/>
+                <input type="text" maxlength="1" class="otp-box" id="otp3" inputmode="numeric"/>
+                <input type="text" maxlength="1" class="otp-box" id="otp4" inputmode="numeric"/>
+                <input type="text" maxlength="1" class="otp-box" id="otp5" inputmode="numeric"/>
+                <input type="text" maxlength="1" class="otp-box" id="otp6" inputmode="numeric"/>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                ✅ Verify করুন
+            </button>
+        </form>
+
+        <div class="divider">অথবা</div>
+
+        <div class="timer">
+            OTP মেয়াদ শেষ হবে: <span id="countdown">05:00</span>
+        </div>
+
+        <form th:action="@{/otp-resend}" method="post">
+            <button type="submit" class="btn btn-outline btn-resend" id="resendBtn" disabled>
+                🔄 নতুন OTP পাঠান
+            </button>
+        </form>
+
+        <span class="back-link">
+            ভুল email? <a th:href="@{/register}">আবার Register করুন</a>
+        </span>
+
+    </div>
+</div>
+
+<script>
+    const boxes = document.querySelectorAll('.otp-box');
+    boxes.forEach((box, index) => {
+        box.addEventListener('input', (e) => {
+            box.value = box.value.replace(/[^0-9]/g, '');
+            if (box.value && index < boxes.length - 1) { boxes[index + 1].focus(); }
+            updateHiddenOtp();
+        });
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && index > 0) { boxes[index - 1].focus(); }
+        });
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text').replace(/[^0-9]/g, '');
+            text.split('').forEach((char, i) => { if (boxes[i]) boxes[i].value = char; });
+            updateHiddenOtp();
+            boxes[Math.min(text.length, 5)].focus();
+        });
+    });
+
+    function updateHiddenOtp() {
+        let otp = '';
+        boxes.forEach(b => otp += b.value);
+        document.getElementById('otpHidden').value = otp;
+    }
+
+    document.getElementById('otpForm').addEventListener('submit', (e) => {
+        updateHiddenOtp();
+        const otp = document.getElementById('otpHidden').value;
+        if (otp.length < 6) { e.preventDefault(); alert('৬ digit OTP দিন!'); }
+    });
+
+    let seconds = 300;
+    const countdown = document.getElementById('countdown');
+    const resendBtn = document.getElementById('resendBtn');
+    const timer = setInterval(() => {
+        seconds--;
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        countdown.textContent = m + ':' + s;
+        if (seconds <= 0) {
+            clearInterval(timer);
+            countdown.textContent = '00:00';
+            countdown.style.color = '#dc2626';
+            resendBtn.disabled = false;
+        }
+    }, 1000);
+
+    boxes[0].focus();
+</script>
+
+</body>
+</html>

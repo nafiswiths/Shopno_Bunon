@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products — স্বপ্নবুনন</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .navbar h1 { font-size: 20px; }
+        .nav-links { display: flex; gap: 15px; align-items: center; }
+        .nav-links a {
+            color: white; text-decoration: none;
+            font-size: 14px; padding: 7px 14px;
+            border-radius: 6px; transition: background 0.3s;
+        }
+        .nav-links a:hover { background: rgba(255,255,255,0.2); }
+        .nav-links a.logout { background: rgba(255,255,255,0.2); }
+
+        .main { padding: 30px; max-width: 1200px; margin: 0 auto; }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .page-header h2 { color: #1a472a; font-size: 22px; }
+
+        .btn-add {
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            color: white; border: none; padding: 10px 20px;
+            border-radius: 8px; cursor: pointer;
+            font-size: 14px; font-weight: 600;
+        }
+
+        /* ── Add Product Form ── */
+        .add-form {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: none;
+        }
+
+        .add-form.show { display: block; }
+        .add-form h3 { color: #1a472a; margin-bottom: 20px; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group { margin-bottom: 0; }
+        .form-group.full { grid-column: 1 / -1; }
+
+        label {
+            display: block; font-size: 13px;
+            font-weight: 600; color: #444; margin-bottom: 6px;
+        }
+
+        input, select, textarea {
+            width: 100%; padding: 10px 14px;
+            border: 2px solid #e0e0e0; border-radius: 8px;
+            font-size: 14px; outline: none;
+            font-family: 'Segoe UI', sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #2d6a4f;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            color: white; border: none; padding: 11px 24px;
+            border-radius: 8px; cursor: pointer;
+            font-size: 14px; font-weight: 600; margin-top: 16px;
+        }
+
+        /* ── Products Table ── */
+        .section {
+            background: white; border-radius: 12px;
+            padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .section h3 {
+            color: #1a472a; font-size: 18px;
+            margin-bottom: 16px; padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            background: #f8f9fa; padding: 12px;
+            text-align: left; font-size: 13px;
+            color: #555; font-weight: 600;
+        }
+
+        td {
+            padding: 12px; font-size: 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover td { background: #f9f9f9; }
+
+        .status-badge {
+            padding: 4px 10px; border-radius: 20px;
+            font-size: 12px; font-weight: 600;
+        }
+
+        .status-pending  { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+
+        .btn-action {
+            padding: 5px 12px; border-radius: 6px;
+            border: none; cursor: pointer;
+            font-size: 12px; font-weight: 600; margin-right: 4px;
+        }
+
+        .btn-delete { background: #f8d7da; color: #721c24; }
+        .btn-stock  { background: #cce5ff; color: #004085; }
+
+        .no-data {
+            text-align: center; padding: 40px;
+            color: #999; font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <div>
+        <h1>স্বপ্নবুনন</h1>
+    </div>
+    <div class="nav-links">
+        <a th:href="@{/seller/dashboard}">Dashboard</a>
+        <a th:href="@{/seller/products}">Products</a>
+        <a th:href="@{/seller/orders}">Orders</a>
+        <a th:href="@{/logout}" class="logout">Logout</a>
+    </div>
+</div>
+
+<div class="main">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h2>📦 আমার Products</h2>
+        <button class="btn-add" onclick="toggleForm()">
+            + নতুন Product Add করুন
+        </button>
+    </div>
+
+    <!-- Add Product Form -->
+    <div class="add-form" id="addForm">
+        <h3>নতুন Product যোগ করুন</h3>
+        <form th:action="@{/seller/products/add}" method="post">
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Product Name</label>
+                    <input type="text" name="name"
+                           placeholder="Product এর নাম" required/>
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category" required>
+                        <option value="">-- Category --</option>
+                        <option value="নকশি কাঁথা">নকশি কাঁথা</option>
+                        <option value="Handmade Bag">Handmade Bag</option>
+                        <option value="Traditional Dress">Traditional Dress</option>
+                        <option value="আচার">আচার / Pickle</option>
+                        <option value="পিঠা">পিঠা / Homemade Food</option>
+                        <option value="Handmade Jewelry">Handmade Jewelry</option>
+                        <option value="বাঁশ ও বেত">বাঁশ ও বেতের পণ্য</option>
+                        <option value="Organic Food">Organic Food Items</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Price (৳)</label>
+                    <input type="number" name="price"
+                           placeholder="0.00" step="0.01" required/>
+                </div>
+
+                <div class="form-group">
+                    <label>Stock</label>
+                    <input type="number" name="stock"
+                           placeholder="কতটা আছে" required/>
+                </div>
+
+                <div class="form-group">
+                    <label>Image URL (optional)</label>
+                    <input type="text" name="imageUrl"
+                           placeholder="Image link"/>
+                </div>
+
+                <div class="form-group full">
+                    <label>Description</label>
+                    <textarea name="description" rows="3"
+                              placeholder="Product সম্পর্কে লিখুন"></textarea>
+                </div>
+
+            </div>
+            <button type="submit" class="btn-submit">
+                Product Add করুন
+            </button>
+        </form>
+    </div>
+
+    <!-- Products Table -->
+    <div class="section">
+        <h3>সব Products</h3>
+
+        <div th:if="${#lists.isEmpty(products)}" class="no-data">
+            এখনো কোনো product add করা হয়নি
+        </div>
+
+        <table th:if="${!#lists.isEmpty(products)}">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>নাম</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="product : ${products}">
+                <td th:text="${product.productId}">1</td>
+                <td th:text="${product.name}">Name</td>
+                <td th:text="${product.category}">Category</td>
+                <td th:text="'৳ ' + ${product.price}">Price</td>
+                <td th:text="${product.stock}">Stock</td>
+                <td>
+                        <span class="status-badge"
+                              th:classappend="'status-' + ${product.status}"
+                              th:text="${product.status}">
+                        </span>
+                </td>
+                <td>
+                    <!-- Delete -->
+                    <form th:action="@{/seller/products/delete/{id}
+                              (id=${product.productId})}"
+                          method="post" style="display:inline">
+                        <button type="submit" class="btn-action btn-delete"
+                                onclick="return confirm('Delete করবেন?')">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    function toggleForm() {
+        const form = document.getElementById('addForm');
+        form.classList.toggle('show');
+    }
+</script>
+
+</body>
+</html>

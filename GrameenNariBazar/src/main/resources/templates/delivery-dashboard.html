@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Dashboard — Grameen Nari Bazar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #4a235a, #7d3c98);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .navbar h1 { font-size: 20px; }
+        .nav-links { display: flex; gap: 15px; align-items: center; }
+        .nav-links a {
+            color: white; text-decoration: none;
+            font-size: 14px; padding: 7px 14px;
+            border-radius: 6px; transition: background 0.3s;
+        }
+        .nav-links a:hover { background: rgba(255,255,255,0.2); }
+        .nav-links a.logout { background: rgba(255,255,255,0.2); }
+
+        .main { padding: 30px; max-width: 1100px; margin: 0 auto; }
+
+        .welcome {
+            background: white; border-radius: 12px;
+            padding: 24px; margin-bottom: 24px;
+            border-left: 5px solid #7d3c98;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .welcome h2 { color: #4a235a; font-size: 22px; }
+        .welcome p { color: #666; font-size: 14px; margin-top: 5px; }
+
+        /* ── Stats ── */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px; margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white; border-radius: 12px;
+            padding: 24px; text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-top: 4px solid #7d3c98;
+        }
+
+        .stat-card .number {
+            font-size: 36px; font-weight: 700; color: #4a235a;
+        }
+
+        .stat-card .label {
+            font-size: 14px; color: #666; margin-top: 6px;
+        }
+
+        /* ── Orders Table ── */
+        .section {
+            background: white; border-radius: 12px;
+            padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .section h3 {
+            color: #4a235a; font-size: 18px;
+            margin-bottom: 16px; padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            background: #f8f9fa; padding: 12px;
+            text-align: left; font-size: 13px;
+            color: #555; font-weight: 600;
+        }
+
+        td {
+            padding: 12px; font-size: 14px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
+
+        tr:hover td { background: #f9f9f9; }
+
+        .status-badge {
+            padding: 4px 10px; border-radius: 20px;
+            font-size: 12px; font-weight: 600;
+        }
+
+        .status-assigned  { background: #fff3cd; color: #856404; }
+        .status-picked_up { background: #ffd6a5; color: #7d4e00; }
+        .status-on_the_way{ background: #d0f4de; color: #1a5c38; }
+        .status-nearby    { background: #bee3f8; color: #1a3c5c; }
+        .status-delivered { background: #d4edda; color: #155724; }
+
+        .btn-update {
+            padding: 6px 14px; border-radius: 6px;
+            background: #7d3c98; color: white;
+            text-decoration: none; font-size: 12px;
+            font-weight: 600; display: inline-block;
+        }
+
+        .btn-update:hover { opacity: 0.9; }
+
+        .no-data {
+            text-align: center; padding: 40px;
+            color: #999; font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <div><h1>🚴 Grameen Nari Bazar — Delivery</h1></div>
+    <div class="nav-links">
+        <a th:href="@{/delivery/dashboard}">Dashboard</a>
+        <a th:href="@{/logout}" class="logout">Logout</a>
+    </div>
+</div>
+
+<div class="main">
+
+    <!-- Welcome -->
+    <div class="welcome">
+        <h2>স্বাগতম, <span th:text="${deliveryPerson.user.name}">
+            Delivery Person</span>! 🚴</h2>
+        <p>আপনার assigned orders নিচে দেখুন</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="number"
+                 th:text="${#lists.size(assignedOrders)}">0</div>
+            <div class="label">মোট Assigned Orders</div>
+        </div>
+        <div class="stat-card">
+            <div class="number"
+                 th:text="${deliveryPerson.totalDeliveries}">0</div>
+            <div class="label">সম্পন্ন Deliveries</div>
+        </div>
+    </div>
+
+    <!-- Assigned Orders -->
+    <div class="section">
+        <h3>📦 Assigned Orders</h3>
+
+        <div th:if="${#lists.isEmpty(assignedOrders)}" class="no-data">
+            এখনো কোনো order assign হয়নি
+        </div>
+
+        <table th:if="${!#lists.isEmpty(assignedOrders)}">
+            <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Buyer</th>
+                <th>Phone</th>
+                <th>Delivery Address</th>
+                <th>Amount</th>
+                <th>Current Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="tracking : ${assignedOrders}">
+                <td th:text="'#' + ${tracking.order.orderId}">ID</td>
+                <td th:text="${tracking.order.buyer.name}">Buyer</td>
+                <td th:text="${tracking.order.buyer.phone}">Phone</td>
+                <td th:text="${tracking.order.deliveryAddress}">
+                    Address
+                </td>
+                <td th:text="'৳ ' + ${tracking.order.totalAmount}">
+                    Amount
+                </td>
+                <td>
+                        <span class="status-badge"
+                              th:classappend="'status-' + ${tracking.status}"
+                              th:text="${tracking.status}">
+                        </span>
+                </td>
+                <td>
+                    <a th:href="@{/delivery/status/{id}
+                           (id=${tracking.order.orderId})}"
+                       class="btn-update">
+                        🔄 Update
+                    </a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+</body>
+</html>

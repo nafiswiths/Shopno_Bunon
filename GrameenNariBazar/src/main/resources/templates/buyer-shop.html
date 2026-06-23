@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' — GrameenCraft' : 'Shop — GrameenCraft'}">Shop — GrameenCraft</title>
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+    <script th:src="@{/translations/en.js}"></script>
+    <script th:src="@{/translations/bn.js}"></script>
+    <script th:src="@{/js/translations.js}"></script>
+    <style>
+        .page-header { margin-bottom: 2.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .back-btn { color: var(--text-muted); font-weight: 500; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+        .back-btn:hover { color: var(--accent-color); transform: translateX(-4px); }
+        
+        /* Hero Product Layout */
+        .hero-product {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr 1fr;
+            gap: 3.5rem;
+            margin-bottom: 4rem;
+            align-items: center;
+        }
+
+        @media (max-width: 1024px) {
+            .hero-product { grid-template-columns: 1fr; gap: 2.5rem; }
+        }
+
+        /* Left Column */
+        .hero-left { display: flex; flex-direction: column; gap: 1.75rem; }
+        .hero-category { color: var(--accent-color); font-weight: 600; text-transform: uppercase; letter-spacing: 2px; font-size: 0.85rem; }
+        .hero-title { font-size: 2.8rem; font-family: 'Playfair Display', serif; line-height: 1.25; }
+        .hero-price { font-size: 2.2rem; font-family: 'Playfair Display', serif; font-weight: 600; color: var(--text-primary); }
+
+        .qty-wrapper {
+            display: flex; align-items: center; gap: 1rem; background: var(--input-bg);
+            border: 1px solid var(--border-color); padding: 0.6rem 1.25rem; border-radius: var(--border-radius-sm);
+            width: fit-content;
+        }
+        .qty-input {
+            width: 50px; border: none; background: transparent; text-align: center; font-size: 1.1rem; font-weight: 600; outline: none; color: var(--text-primary);
+        }
+
+        /* Center Column */
+        .hero-center {
+            background: #ffffff;
+            border-radius: var(--border-radius);
+            padding: 2.5rem;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: var(--shadow-md);
+            height: 480px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .hero-center:hover {
+            transform: scale(1.02);
+            box-shadow: var(--shadow-hover);
+        }
+        .hero-center img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--border-radius-sm); }
+        .hero-center-placeholder { font-size: 8rem; }
+
+        /* Right Column (Accordion) */
+        .hero-right { display: flex; flex-direction: column; gap: 1rem; }
+        .accordion { border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); overflow: hidden; background: var(--card-bg); }
+        .accordion-item { border-bottom: 1px solid var(--border-color); }
+        .accordion-item:last-child { border-bottom: none; }
+        
+        .accordion-title {
+            padding: 1.25rem 1.5rem; font-weight: 600; color: var(--text-primary);
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; transition: var(--transition);
+        }
+        .accordion-title:hover {
+            background: var(--hover-color);
+            color: var(--accent-color);
+        }
+        .accordion-title::after {
+            content: '＋';
+            font-size: 0.85rem;
+            font-weight: 400;
+            transition: transform 0.3s ease;
+        }
+        .accordion-item.active .accordion-title::after {
+            content: '－';
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;
+        }
+        .accordion-item.active .accordion-content {
+            max-height: 200px;
+            padding: 0 1.5rem 1.5rem 1.5rem;
+        }
+
+        /* Artisan Story Widget */
+        .artisan-section {
+            background: rgba(166, 124, 82, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 3.5rem;
+            display: flex;
+            align-items: center;
+            gap: 3.5rem;
+            margin-bottom: 6rem;
+            transition: var(--transition);
+        }
+        .artisan-section:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent-color);
+        }
+        .artisan-avatar {
+            width: 110px; height: 110px; border-radius: 50%; background: #ffffff; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 3.25rem; flex-shrink: 0; box-shadow: var(--shadow-sm);
+        }
+        .artisan-details h3 { font-family: 'Playfair Display', serif; margin-bottom: 0.6rem; font-size:1.9rem; }
+        .artisan-details p { color: var(--text-muted); line-height: 1.65; font-size: 1.05rem; }
+    </style>
+</head>
+<body class="animate-on-load">
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="nav-links-left">
+        <a th:href="@{/buyer/dashboard}" class="nav-item" data-i18n="nav_home">Home</a>
+        <a th:href="@{/buyer/dashboard#categories}" class="nav-item" data-i18n="nav_categories">Categories</a>
+        <a th:href="@{/buyer/dashboard#artisans}" class="nav-item" data-i18n="nav_artisans">Artisans</a>
+        <a th:href="@{/buyer/dashboard#about}" class="nav-item" data-i18n="nav_about">About</a>
+    </div>
+    
+    <div class="nav-brand-container">
+        <div class="nav-brand">GRAMEENCRAFT</div>
+        <div class="nav-subtitle" data-i18n="subtitle">Handmade Heritage From Rural Bangladesh</div>
+    </div>
+    
+    <div class="nav-links-right">
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+            <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+            <span>|</span>
+            <button class="lang-btn" data-lang="bn" onclick="setLanguage('bn')">বাং</button>
+        </div>
+        
+        <a href="#" class="nav-item" title="Wishlist" onclick="showToast('added_wishlist_toast'); return false;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+        </a>
+        <a th:href="@{/buyer/orders}" class="nav-item" title="Profile">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+        </a>
+        <a th:href="@{/buyer/cart}" class="nav-item" title="Cart">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+        </a>
+    </div>
+</nav>
+
+<main class="dashboard-layout">
+    <!-- Back to marketplace header link -->
+    <div class="page-header">
+        <a th:href="@{/buyer/dashboard}" class="back-btn">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            <span data-i18n="nav_home">Back to Marketplace</span>
+        </a>
+        <h1 th:if="${pageTitle != null}" style="font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--text-primary);" th:text="${pageTitle}">Category</h1>
+    </div>
+
+    <!-- Empty collection fallback -->
+    <div th:if="${#lists.isEmpty(products)}" style="text-align: center; padding: 5rem; background: var(--card-bg); border-radius: var(--border-radius); border: 1px solid var(--border-color);">
+        <h3 style="font-family:'Inter', sans-serif; font-weight:400; color: var(--text-muted);">No products found in this artisan's collection.</h3>
+    </div>
+
+    <div th:each="product, iterStat : ${products}" th:remove="tag">
+        
+        <!-- HERO FEATURED PRODUCT (First Item) -->
+        <div th:if="${iterStat.index == 0}" class="hero-product">
+            <!-- Left Info Panel -->
+            <div class="hero-left">
+                <div>
+                    <div class="hero-category">Featured Artisan Piece</div>
+                    <div class="hero-title" th:text="${product.name}">Product Name</div>
+                </div>
+                
+                <div style="display:flex; gap:0.6rem;">
+                    <span class="badge">✨ Handmade</span>
+                    <span class="badge" style="background:#F0FDF4; color:#166534; border-color:#DCFCE7;">♻ Eco-Friendly</span>
+                </div>
+
+                <div class="hero-price" th:text="'৳ ' + ${product.price}">৳2500</div>
+                
+                <!-- Stock Checks -->
+                <div th:if="${product.stock > 0}">
+                    <form th:action="@{/buyer/cart/add}" method="post" style="display:flex; flex-direction:column; gap:1.75rem;">
+                        <input type="hidden" name="productId" th:value="${product.productId}"/>
+                        
+                        <div class="qty-wrapper">
+                            <span style="color:var(--text-muted); font-size:0.9rem; font-weight:500;">Qty</span>
+                            <input type="number" name="quantity" value="1" min="1" th:max="${product.stock}" class="qty-input"/>
+                        </div>
+                        
+                        <div style="display:flex; gap:1.25rem;">
+                            <button type="submit" class="btn btn-accent" style="flex:1.5;" data-i18n="btn_add_to_cart">Add To Cart</button>
+                            <button type="button" class="btn btn-outline" style="padding: 0 1.25rem;" title="Wishlist" onclick="showToast('added_wishlist_toast')">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div th:if="${product.stock == 0}" class="btn" style="background:#FFF1F0; color:#A34848; border-color:#FAD1D1; cursor:not-allowed; text-align:center; font-weight:600;">
+                    Out of Stock
+                </div>
+            </div>
+
+            <!-- Center Product Showcase image -->
+            <div class="hero-center">
+                <img th:if="${product.imageUrl != null}" th:src="${product.imageUrl}" alt="Product image"/>
+                <div th:if="${product.imageUrl == null}" class="hero-center-placeholder">🏺</div>
+            </div>
+
+            <!-- Right Interactive details accordion -->
+            <div class="hero-right">
+                <div class="accordion">
+                    <div class="accordion-item active" onclick="toggleAccordion(this)">
+                        <div class="accordion-title">Description</div>
+                        <div class="accordion-content" th:text="${product.description}">Beautifully crafted...</div>
+                    </div>
+                    <div class="accordion-item" onclick="toggleAccordion(this)">
+                        <div class="accordion-title">Materials</div>
+                        <div class="accordion-content">Locally sourced, sustainable, and 100% natural materials.</div>
+                    </div>
+                    <div class="accordion-item" onclick="toggleAccordion(this)">
+                        <div class="accordion-title">Delivery Information</div>
+                        <div class="accordion-content">Carefully packaged and shipped directly from the artisan's village within 3-5 business days.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ARTISAN STORY SECTION -->
+        <div th:if="${iterStat.index == 0}" class="artisan-section">
+            <div class="artisan-avatar">👩🏽‍🌾</div>
+            <div class="artisan-details">
+                <p style="text-transform:uppercase; font-size:0.8rem; letter-spacing:2.5px; font-weight:600; color:var(--accent-color); margin-bottom:0.5rem;">About The Artisan</p>
+                <h3>Village Crafts Maker</h3>
+                <p style="font-weight:500;">📍 Rural Bangladesh • 15+ Years Practicing Traditional Crafts</p>
+                <p style="margin-top:1.25rem;">This beautiful piece was handcrafted by a dedicated artisan who has been practicing traditional techniques for over a decade. By purchasing this item, you are directly supporting their livelihood and helping preserve a piece of rural Bangladeshi heritage.</p>
+            </div>
+        </div>
+        
+        <h2 th:if="${iterStat.index == 1}" style="margin-bottom: 2.5rem; text-align:center; font-family:'Playfair Display', serif;" data-i18n="cat_title">You May Also Like</h2>
+        
+        <div th:if="${iterStat.index == 1}" class="grid-cards" th:remove="tag">
+        </div>
+        
+        <!-- OTHER PRODUCTS -->
+        <div th:if="${iterStat.index > 0}" class="product-card">
+            <div class="product-img">
+                <img th:if="${product.imageUrl != null}" th:src="${product.imageUrl}" alt="Similar product showcase"/>
+                <span th:if="${product.imageUrl == null}">✨</span>
+            </div>
+            
+            <!-- Hover Action Overlay -->
+            <div class="quick-actions">
+                <button class="action-icon-btn" title="Quick View" th:onclick="openQuickView([[${product.name}]], [[${product.price}]], [[${product.description}]], [[${product.productId}]], [[${product.stock}]])" type="button">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                </button>
+                <button class="action-icon-btn" title="Add to Wishlist" onclick="showToast('added_wishlist_toast')" type="button">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                </button>
+            </div>
+
+            <div class="product-info">
+                <span class="badge" style="width:fit-content; margin-bottom:0.75rem; background:transparent; border:none; padding:0; color:var(--accent-color);">📍 Artisan Made</span>
+                <div class="product-name" th:text="${product.name}">Name</div>
+                <div class="product-price" th:text="'৳ ' + ${product.price}">Price</div>
+            </div>
+        </div>
+        
+        <div th:if="${iterStat.last and iterStat.size > 1}" th:remove="tag">
+        </div>
+    </div>
+</main>
+
+<!-- Footer Section -->
+<footer class="site-footer">
+    <h2 style="font-family:'Playfair Display', serif; font-weight:700;">GRAMEENCRAFT</h2>
+    <p data-i18n="footer_statement">Empowering Rural Artisans Through Digital Commerce</p>
+</footer>
+
+<!-- Toast Notifications Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Quick View Dialog overlay -->
+<div class="modal-overlay" id="quickViewOverlay">
+    <div class="quick-view-modal">
+        <button class="modal-close" onclick="closeQuickView()" type="button">✕</button>
+        
+        <!-- left side visual block -->
+        <div style="background:var(--hover-color); display:flex; align-items:center; justify-content:center; padding:3rem; font-size:6rem; border-right: 1px solid var(--border-color);">
+            🏺
+        </div>
+        
+        <!-- Right side details block -->
+        <div style="padding: 3.5rem; display:flex; flex-direction:column; gap:1.75rem;">
+            <div>
+                <span class="badge" style="margin-bottom:1rem;">Handcrafted</span>
+                <h2 id="qv-name" style="font-family:'Playfair Display', serif; font-size:2.2rem; line-height:1.25;">Product Name</h2>
+            </div>
+            
+            <div id="qv-price" style="font-size:1.6rem; color:var(--text-primary); font-weight:600; font-family:'Playfair Display', serif;">৳ 0</div>
+            
+            <p id="qv-desc" style="color:var(--text-muted); line-height:1.65; border-top:1px solid var(--border-color); border-bottom:1px solid var(--border-color); padding:1.5rem 0;">Description goes here...</p>
+            
+            <form id="qv-form" th:action="@{/buyer/cart/add}" method="post" style="margin-top:auto; display:flex; gap:1rem;">
+                <input type="hidden" name="productId" id="qv-id" value=""/>
+                <input type="hidden" name="quantity" value="1"/>
+                <button type="submit" class="btn btn-accent" style="flex:1;" data-i18n="btn_add_to_cart">Add To Cart</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Accordion expand/collapse handler
+    function toggleAccordion(item) {
+        // Toggle active status
+        const isActive = item.classList.contains('active');
+        // Close all siblings
+        document.querySelectorAll('.accordion-item').forEach(sibling => {
+            sibling.classList.remove('active');
+        });
+        
+        if (!isActive) {
+            item.classList.add('active');
+        }
+    }
+
+    // Sticky navbar handler
+    window.addEventListener('scroll', () => {
+        const nav = document.querySelector('.navbar');
+        if (window.scrollY > 20) {
+            nav.classList.add('scrolled');
+        } else {
+            nav.classList.remove('scrolled');
+        }
+    });
+
+    // Toast triggers
+    function showToast(translationKey) {
+        if(window.event) window.event.preventDefault();
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20" style="color: var(--accent-color); margin-right: 8px;">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+            </svg>
+            <span data-i18n="${translationKey}">${translations[currentLang][translationKey] || translationKey}</span>
+        `;
+        container.appendChild(toast);
+        
+        void toast.offsetWidth;
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 400);
+        }, 3000);
+    }
+
+    // Modal show/hide handles
+    function openQuickView(name, price, desc, id, stock) {
+        document.getElementById('qv-name').innerText = name;
+        document.getElementById('qv-price').innerText = '৳ ' + price;
+        document.getElementById('qv-desc').innerText = desc;
+        document.getElementById('qv-id').value = id;
+        
+        const btn = document.querySelector('#qv-form button');
+        if (stock <= 0) {
+            btn.disabled = true;
+            btn.innerText = "Out of Stock";
+            btn.style.background = "#FFF1F0";
+            btn.style.color = "#A34848";
+            btn.style.borderColor = "#FAD1D1";
+        } else {
+            btn.disabled = false;
+            btn.setAttribute('data-i18n', 'btn_add_to_cart');
+            btn.innerText = translations[currentLang]['btn_add_to_cart'] || 'Add To Cart';
+            btn.style.background = "";
+            btn.style.color = "";
+            btn.style.borderColor = "";
+        }
+
+        document.getElementById('quickViewOverlay').classList.add('show');
+    }
+
+    function closeQuickView() {
+        document.getElementById('quickViewOverlay').classList.remove('show');
+    }
+
+    // Close modal on click outside content
+    document.getElementById('quickViewOverlay').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('quickViewOverlay')) {
+            closeQuickView();
+        }
+    });
+</script>
+
+</body>
+</html>

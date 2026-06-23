@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart — GrameenCraft</title>
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+    <script th:src="@{/translations/en.js}"></script>
+    <script th:src="@{/translations/bn.js}"></script>
+    <script th:src="@{/js/translations.js}"></script>
+    <style>
+        .page-title {
+            font-size: 2.8rem;
+            margin-bottom: 3.5rem;
+            text-align: center;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .cart-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 4rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .cart-layout { grid-template-columns: 1fr; gap: 2.5rem; }
+        }
+
+        .cart-items-container { display: flex; flex-direction: column; gap: 1.5rem; }
+        
+        .cart-item {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: var(--border-radius); padding: 1.75rem; display: flex; gap: 2rem; align-items: center;
+            box-shadow: var(--shadow-sm); transition: var(--transition);
+        }
+        .cart-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--accent-color); }
+
+        .item-img {
+            width: 110px; height: 110px; background: var(--primary-bg); border-radius: var(--border-radius-sm);
+            display: flex; align-items: center; justify-content: center; font-size: 2.2rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .item-details { flex: 1; }
+        .item-name { font-family: 'Playfair Display', serif; font-size: 1.35rem; margin-bottom: 0.4rem; color: var(--text-primary); }
+        .item-price { font-size: 1.05rem; color: var(--text-muted); font-weight: 500; margin-bottom: 0.85rem; }
+        
+        .item-actions { display: flex; align-items: center; justify-content: space-between; }
+        .qty-badge { background: var(--primary-bg); padding: 0.4rem 1rem; border-radius: var(--border-radius-pill); font-size: 0.85rem; color: var(--text-primary); border: 1px solid var(--border-color); font-weight: 500; }
+
+        .remove-btn { background: transparent; border: none; color: #A34848; font-weight: 600; cursor: pointer; text-decoration: underline; font-family: 'Inter', sans-serif; font-size:0.9rem; transition: var(--transition); }
+        .remove-btn:hover { color: #8A3030; transform: scale(1.03); }
+
+        .summary-card {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: var(--border-radius); padding: 2.5rem; position: sticky; top: 6rem;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+        .summary-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+        .summary-card h3 { font-size: 1.6rem; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); font-family: 'Playfair Display', serif; }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 1.25rem; font-size: 1.05rem; color: var(--text-muted); }
+        .summary-row.total { font-size: 1.6rem; font-family: 'Playfair Display', serif; font-weight: 700; color: var(--text-primary); margin-top: 1.75rem; padding-top: 1.75rem; border-top: 1px solid var(--border-color); }
+    </style>
+</head>
+<body class="animate-on-load">
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="nav-links-left">
+        <a th:href="@{/buyer/dashboard}" class="nav-item" data-i18n="nav_home">Home</a>
+        <a th:href="@{/buyer/dashboard#categories}" class="nav-item" data-i18n="nav_categories">Categories</a>
+        <a th:href="@{/buyer/dashboard#artisans}" class="nav-item" data-i18n="nav_artisans">Artisans</a>
+        <a th:href="@{/buyer/dashboard#about}" class="nav-item" data-i18n="nav_about">About</a>
+    </div>
+    
+    <div class="nav-brand-container">
+        <div class="nav-brand">GRAMEENCRAFT</div>
+        <div class="nav-subtitle" data-i18n="subtitle">Handmade Heritage From Rural Bangladesh</div>
+    </div>
+    
+    <div class="nav-links-right">
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+            <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+            <span>|</span>
+            <button class="lang-btn" data-lang="bn" onclick="setLanguage('bn')">বাং</button>
+        </div>
+        
+        <a th:href="@{/buyer/orders}" class="nav-item" title="Profile">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+        </a>
+    </div>
+</nav>
+
+<main class="dashboard-layout">
+    <h1 class="page-title" data-i18n="cart_title">Shopping Cart</h1>
+
+    <!-- Empty Cart Fallback -->
+    <div th:if="${#lists.isEmpty(cartItems)}" style="text-align: center; padding: 5rem 2rem; background: var(--card-bg); border-radius: var(--border-radius); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+        <div style="font-size: 5rem; margin-bottom: 1.5rem; animation: slowFloat 8s ease-in-out infinite alternate;">🛒</div>
+        <h3 style="margin-bottom: 2rem; font-family: 'Inter', sans-serif; font-weight: 400; color: var(--text-muted);" data-i18n="cart_empty">Your cart is empty</h3>
+        <a th:href="@{/buyer/dashboard}" class="btn btn-primary" data-i18n="btn_shop">Continue Shopping</a>
+    </div>
+
+    <!-- Active Cart Layout -->
+    <div th:if="${not #lists.isEmpty(cartItems)}" class="cart-layout">
+        
+        <!-- Cart Items List -->
+        <div class="cart-items-container">
+            <div th:each="item : ${cartItems}" class="cart-item">
+                <div class="item-img">
+                    <img th:if="${item.product.imageUrl != null}" th:src="${item.product.imageUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:var(--border-radius-sm);"/>
+                    <span th:if="${item.product.imageUrl == null}">🛍️</span>
+                </div>
+                
+                <div class="item-details">
+                    <div class="item-name" th:text="${item.product.name}">Product</div>
+                    <div class="item-price" th:text="'৳ ' + ${item.product.price}">৳ 0</div>
+                    
+                    <div class="item-actions">
+                        <div class="qty-badge">
+                            <span data-i18n="cart_qty">Quantity: </span>
+                            <span th:text="${item.quantity}">1</span>
+                        </div>
+                        
+                        <form th:action="@{/buyer/cart/remove/{id}(id=${item.product.productId})}" method="post">
+                            <button type="submit" class="remove-btn" data-i18n="cart_remove">Remove</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div style="font-weight: 600; font-size: 1.35rem; font-family: 'Playfair Display', serif; color: var(--text-primary);" th:text="'৳ ' + ${item.subTotal}">৳ 0</div>
+            </div>
+        </div>
+
+        <!-- Sticky Checkout Summary card -->
+        <div class="summary-card">
+            <h3 data-i18n="cart_summary">Order Summary</h3>
+            <div class="summary-row">
+                <span data-i18n="cart_subtotal">Subtotal</span>
+                <strong th:text="'৳ ' + ${cartTotal}" style="color:var(--text-primary); font-weight:600;">৳ 0</strong>
+            </div>
+            <div class="summary-row">
+                <span data-i18n="cart_shipping">Shipping</span>
+                <span data-i18n="cart_shipping_calc" style="font-size:0.9rem;">Calculated at checkout</span>
+            </div>
+            <div class="summary-row total">
+                <span data-i18n="cart_total">Total</span>
+                <span th:text="'৳ ' + ${cartTotal}">৳ 0</span>
+            </div>
+
+            <!-- Shipping Details Form -->
+            <form th:action="@{/buyer/order/place}" method="post" style="margin-top: 2.5rem;" id="checkoutForm">
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:0.5rem; color:var(--text-primary);" data-i18n="cart_address">Shipping Address</label>
+                    <textarea name="deliveryAddress" class="form-control" rows="3" required placeholder="Enter full delivery address..." data-i18n-placeholder="register_address"></textarea>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:0.5rem; color:var(--text-primary);" data-i18n="cart_payment">Payment Method</label>
+                    <select name="paymentMethod" class="form-control" required style="padding-top: 0.5rem; padding-bottom: 0.5rem;">
+                        <option value="cod" data-i18n="cart_cod">Cash on Delivery</option>
+                        <option value="bkash">bKash</option>
+                        <option value="nagad">Nagad</option>
+                    </select>
+                </div>
+                
+                <input type="hidden" name="sellerId" th:value="${cartItems[0].product.seller.sellerId}" />
+
+                <button type="submit" class="btn btn-accent" style="width: 100%;" data-i18n="btn_checkout">Checkout</button>
+            </form>
+        </div>
+
+    </div>
+</main>
+
+<!-- Footer Section -->
+<footer class="site-footer">
+    <h2 style="font-family:'Playfair Display', serif; font-weight:700;">GRAMEENCRAFT</h2>
+    <p data-i18n="footer_statement">Empowering Rural Artisans Through Digital Commerce</p>
+</footer>
+
+<!-- Toast Notifications Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+    // Sticky navbar controller
+    window.addEventListener('scroll', () => {
+        const nav = document.querySelector('.navbar');
+        if (window.scrollY > 20) {
+            nav.classList.add('scrolled');
+        } else {
+            nav.classList.remove('scrolled');
+        }
+    });
+</script>
+
+</body>
+</html>

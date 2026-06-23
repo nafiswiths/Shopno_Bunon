@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile & Orders — GrameenCraft</title>
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+    <script th:src="@{/translations/en.js}"></script>
+    <script th:src="@{/translations/bn.js}"></script>
+    <script th:src="@{/js/translations.js}"></script>
+    <style>
+        .profile-container {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 3.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .profile-container { grid-template-columns: 1fr; gap: 2.5rem; }
+        }
+
+        .profile-card {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: var(--border-radius); padding: 3rem 2rem; text-align: center; height: fit-content;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .profile-avatar {
+            width: 90px; height: 90px; background: var(--hover-color); border-radius: 50%;
+            margin: 0 auto 1.5rem auto; display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; color: var(--accent-color); border: 2px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .profile-card:hover .profile-avatar {
+            transform: scale(1.05);
+            border-color: var(--accent-color);
+        }
+
+        .profile-name { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--text-primary); margin-bottom: 0.3rem; }
+        .profile-email { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+        .profile-address {
+            font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 2rem;
+            padding-top: 1.5rem; border-top: 1px solid var(--border-color);
+            text-align: left;
+        }
+
+        .profile-nav { display: flex; flex-direction: column; gap: 0.5rem; text-align: left; }
+        .profile-nav-link {
+            padding: 0.875rem 1.25rem; border-radius: var(--border-radius-sm); color: var(--text-primary);
+            font-weight: 500; text-decoration: none; transition: var(--transition);
+            font-size: 0.95rem;
+        }
+        .profile-nav-link.active { background: var(--hover-color); color: var(--accent-color); font-weight: 600; border-left: 3px solid var(--accent-color); }
+        .profile-nav-link:not(.active):hover { background: rgba(242, 235, 225, 0.4); color: var(--accent-color); }
+
+        .content-area {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: var(--border-radius); padding: 3rem; box-shadow: var(--shadow-sm);
+        }
+
+        .content-header { margin-bottom: 2.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
+        .content-header h2 { font-family: 'Playfair Display', serif; font-size: 2rem; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600; border-bottom: 2px solid var(--border-color); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border-color); vertical-align: middle; font-size: 0.95rem; }
+        tr:last-child td { border-bottom: none; }
+
+        /* Premium Warm Status Badges */
+        .status-badge {
+            padding: 0.4rem 1.1rem; border-radius: var(--border-radius-pill); font-size: 0.8rem; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid transparent;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .status-placed     { background: #FFF5F5; color: #C53030; border-color: #FEB2B2; }
+        .status-confirmed  { background: #EBF8FF; color: #2B6CB0; border-color: #90CDF4; }
+        .status-packed     { background: #FAF5FF; color: #6B46C1; border-color: #D6BCFA; }
+        .status-picked_up  { background: #FFFAF0; color: #DD6B20; border-color: #FBD38D; }
+        .status-on_the_way { background: #F0FDF4; color: #2F855A; border-color: #9AE6B4; }
+        .status-nearby     { background: #E6FFFA; color: #319795; border-color: #81E6D9; }
+        .status-delivered  { background: #F0FDF4; color: #276749; border-color: #C6F6D5; }
+
+        .action-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .action-link {
+            font-size: 0.85rem; font-weight: 500; text-decoration: none; padding: 0.45rem 1rem;
+            border-radius: var(--border-radius-pill); border: 1px solid var(--border-color); color: var(--text-primary); transition: var(--transition);
+        }
+        .action-link:hover { border-color: var(--text-primary); background: var(--hover-color); }
+        .action-link.highlight { background: var(--hover-color); color: var(--accent-color); border-color: var(--accent-color); }
+        .action-link.highlight:hover { background: var(--accent-color); color: #ffffff; }
+
+        .modal-content {
+            background: var(--card-bg); border-radius: var(--border-radius); padding: 3.5rem; width: 100%; max-width: 520px;
+            box-shadow: var(--shadow-hover); border: 1px solid var(--border-color);
+            position: relative;
+            transform: scale(0.95);
+            transition: var(--transition);
+        }
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+        .star-rating { display: flex; gap: 0.4rem; flex-direction: row-reverse; justify-content: flex-end; margin-bottom: 1.5rem; }
+        .star-rating input { display: none; }
+        .star-rating label { font-size: 2.6rem; cursor: pointer; color: var(--border-color); transition: var(--transition); }
+        
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label { color: var(--accent-color); }
+    </style>
+</head>
+<body class="animate-on-load">
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="nav-links-left">
+        <a th:href="@{/buyer/dashboard}" class="nav-item" data-i18n="nav_home">Home</a>
+        <a th:href="@{/buyer/dashboard#categories}" class="nav-item" data-i18n="nav_categories">Categories</a>
+        <a th:href="@{/buyer/dashboard#artisans}" class="nav-item" data-i18n="nav_artisans">Artisans</a>
+        <a th:href="@{/buyer/dashboard#about}" class="nav-item" data-i18n="nav_about">About</a>
+    </div>
+    
+    <div class="nav-brand-container">
+        <div class="nav-brand">GRAMEENCRAFT</div>
+        <div class="nav-subtitle" data-i18n="subtitle">Handmade Heritage From Rural Bangladesh</div>
+    </div>
+    
+    <div class="nav-links-right">
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+            <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+            <span>|</span>
+            <button class="lang-btn" data-lang="bn" onclick="setLanguage('bn')">বাং</button>
+        </div>
+        <a th:href="@{/buyer/cart}" class="nav-item" title="Cart">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+        </a>
+    </div>
+</nav>
+
+<main class="dashboard-layout">
+    
+    <div class="profile-container">
+        <!-- Sidebar profile dashboard section -->
+        <aside class="profile-card">
+            <div class="profile-avatar">👤</div>
+            <div class="profile-name">Shopper Name</div>
+            <div class="profile-email">buyer@example.com</div>
+            
+            <div class="profile-address">
+                <strong data-i18n="profile_default_address">Default Delivery Address:</strong><br>
+                <span style="display:inline-block; margin-top:5px; font-style:normal;">Dhaka, Bangladesh</span><br>
+                <span style="font-size:0.8rem; color:var(--text-muted); display:inline-block; margin-top:10px;" data-i18n="profile_update_checkout">Update details during checkout.</span>
+            </div>
+
+            <div class="profile-nav">
+                <a th:href="@{/buyer/orders}" class="profile-nav-link active" data-i18n="order_history">Order History</a>
+                <a href="#" class="profile-nav-link" onclick="event.preventDefault(); showToast('added_wishlist_toast');" data-i18n="wishlist">Wishlist</a>
+                <a href="#" class="profile-nav-link" onclick="event.preventDefault(); showToast('added_wishlist_toast');" data-i18n="saved_products">Saved Products</a>
+                <a th:href="@{/logout}" class="profile-nav-link" style="color:#A34848; font-weight: 600;">Logout</a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace details -->
+        <div class="content-area">
+            <div class="content-header">
+                <h2 data-i18n="order_history">Order History</h2>
+            </div>
+
+            <!-- Empty order list fallback -->
+            <div th:if="${#lists.isEmpty(orders)}" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                <h3 style="font-family:'Inter', sans-serif; font-weight:400;" data-i18n="order_no_orders">No orders placed yet.</h3>
+                <a th:href="@{/buyer/dashboard}" class="btn btn-outline" style="margin-top: 1.5rem;" data-i18n="btn_shop">Shop Collection</a>
+            </div>
+
+            <!-- Orders Table representation -->
+            <table th:if="${!#lists.isEmpty(orders)}">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Artisan / Shop</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="order : ${orders}">
+                        <td>
+                            <strong th:text="'#' + ${order.orderId}">#123</strong><br>
+                            <span style="font-size:0.85rem; color:var(--text-muted);" th:text="${#temporals.format(order.createdAt, 'MMM dd, yyyy')}">Oct 12, 2023</span>
+                        </td>
+                        <td th:text="${order.seller.shopName}" style="font-weight:500;">Shop Name</td>
+                        <td th:text="'৳ ' + ${order.totalAmount}" style="font-weight:600; color:var(--accent-color);">৳0</td>
+                        <td>
+                            <span class="status-badge" th:classappend="'status-' + ${order.orderStatus}">
+                                <span th:if="${order.orderStatus.name() == 'delivered'}">✅</span>
+                                <span th:if="${order.orderStatus.name() != 'delivered'}">⏳</span>
+                                [[${order.orderStatus}]]
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-links">
+                                <a th:href="@{/buyer/tracking/{id}(id=${order.orderId})}" class="action-link highlight">Track</a>
+                                <a th:href="@{/buyer/payment-slip/{id}(id=${order.orderId})}" class="action-link">Slip</a>
+                                <button th:if="${order.orderStatus.name() == 'delivered'}" class="action-link" style="background:transparent; cursor:pointer;" th:onclick="openReview([[${order.orderId}]])">Review</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<!-- Review Modal Dialog -->
+<div class="modal-overlay" id="reviewOverlay">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeReview()">✕</button>
+        <h3 style="font-family:'Playfair Display', serif; font-size:1.9rem; margin-bottom:0.5rem;">Rate Your Experience</h3>
+        <p style="color:var(--text-muted); margin-bottom:2.25rem; font-size:0.95rem;">Your feedback supports our rural artisans.</p>
+        
+        <form th:action="@{/buyer/review/add}" method="post">
+            <input type="hidden" name="orderId" id="reviewOrderId"/>
+            <input type="hidden" name="productId" value="0"/>
+
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:0.5rem; color:var(--text-primary);">Rating</label>
+                <!-- Reverse elements order to correctly handle sibling hover selection in CSS -->
+                <div class="star-rating">
+                    <input type="radio" name="rating" value="5" id="s5"/><label for="s5">★</label>
+                    <input type="radio" name="rating" value="4" id="s4"/><label for="s4">★</label>
+                    <input type="radio" name="rating" value="3" id="s3"/><label for="s3">★</label>
+                    <input type="radio" name="rating" value="2" id="s2"/><label for="s2">★</label>
+                    <input type="radio" name="rating" value="1" id="s1"/><label for="s1">★</label>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:0.5rem; color:var(--text-primary);">Comment</label>
+                <textarea name="comment" class="form-control" rows="4" placeholder="Share your experience with this craft..." style="resize:none; padding: 1rem;"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-accent" style="width:100%;">Submit Feedback</button>
+        </form>
+    </div>
+</div>
+
+<!-- Toast Notifications Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+    // Sticky navbar controller
+    window.addEventListener('scroll', () => {
+        const nav = document.querySelector('.navbar');
+        if (window.scrollY > 20) {
+            nav.classList.add('scrolled');
+        } else {
+            nav.classList.remove('scrolled');
+        }
+    });
+
+    // Review Modal helpers
+    function openReview(orderId) {
+        document.getElementById('reviewOrderId').value = orderId;
+        document.getElementById('reviewOverlay').classList.add('show');
+    }
+    
+    function closeReview() {
+        document.getElementById('reviewOverlay').classList.remove('show');
+    }
+
+    // Close modal on click outside content
+    document.getElementById('reviewOverlay').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('reviewOverlay')) {
+            closeReview();
+        }
+    });
+</script>
+
+</body>
+</html>

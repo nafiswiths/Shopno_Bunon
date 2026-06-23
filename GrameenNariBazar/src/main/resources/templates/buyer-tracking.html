@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Your Product — GrameenCraft</title>
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+    <script th:src="@{/translations/en.js}"></script>
+    <script th:src="@{/translations/bn.js}"></script>
+    <script th:src="@{/js/translations.js}"></script>
+    <style>
+        .main-container { padding: 3rem 2rem; max-width: 800px; margin: 0 auto; width:100%; }
+
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem;
+            color: var(--text-muted); text-decoration: none;
+            font-size: 0.95rem; font-weight: 500; transition: var(--transition);
+        }
+        .back-btn:hover { color: var(--accent-color); transform: translateX(-4px); }
+
+        .page-header { margin-bottom: 2.5rem; }
+        .page-header h2 { font-size: 2.2rem; font-family:'Playfair Display', serif; }
+        .page-header p { color: var(--text-muted); font-size: 1rem; margin-top: 0.5rem; }
+
+        /* ── Progress Bar ── */
+        .progress-section {
+            background: var(--card-bg); border-radius: var(--border-radius);
+            padding: 2.5rem; margin-bottom: 2.5rem;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);
+        }
+
+        .progress-section h3 {
+            margin-bottom: 2.5rem; font-size: 1.25rem; font-family:'Playfair Display', serif;
+        }
+
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .progress-steps::before {
+            content: '';
+            position: absolute;
+            top: 22px; left: 0; right: 0;
+            height: 2px;
+            background: var(--border-color);
+            z-index: 0;
+        }
+
+        .step {
+            display: flex; flex-direction: column;
+            align-items: center; gap: 10px;
+            position: relative; z-index: 1;
+            flex: 1;
+        }
+
+        .step-dot {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: var(--primary-bg); color: var(--text-muted);
+            display: flex; align-items: center;
+            justify-content: center; font-size: 1.2rem;
+            border: 2px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .step.done .step-dot {
+            background: var(--accent-color); color: white;
+            border-color: var(--accent-color);
+        }
+
+        .step.current .step-dot {
+            background: var(--secondary-accent); color: white;
+            border-color: var(--secondary-accent);
+            box-shadow: 0 0 0 5px rgba(201, 123, 74, 0.15);
+        }
+
+        .step-label {
+            font-size: 0.8rem; color: var(--text-muted);
+            text-align: center; max-width: 80px;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        .step.done .step-label,
+        .step.current .step-label { color: var(--text-primary); font-weight: 600; }
+
+        /* ── Current Status Card ── */
+        .status-card {
+            background: rgba(166, 124, 82, 0.05);
+            border-radius: var(--border-radius); padding: 2.5rem;
+            margin-bottom: 2.5rem; color: var(--text-primary);
+            text-align: center; border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .status-card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent-color);
+        }
+
+        .status-card .status-icon { font-size: 3.5rem; margin-bottom: 1rem; animation: slowFloat 8s ease-in-out infinite alternate; display: inline-block; }
+        .status-card .status-text { font-size: 1.6rem; font-family:'Playfair Display', serif; font-weight: 700; color: var(--accent-color); }
+        .status-card .status-note { font-size: 1rem; color: var(--text-muted); margin-top: 0.75rem; }
+
+        /* ── Timeline ── */
+        .timeline {
+            background: var(--card-bg); border-radius: var(--border-radius);
+            padding: 2.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);
+        }
+
+        .timeline h3 {
+            font-size: 1.4rem; font-family:'Playfair Display', serif;
+            margin-bottom: 2rem; padding-bottom: 12px;
+            border-bottom: 1.5px solid var(--border-color);
+        }
+
+        .timeline-item {
+            display: flex; gap: 1.5rem;
+            margin-bottom: 2.25rem; position: relative;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 21px; top: 44px;
+            width: 1.5px;
+            height: calc(100% - 12px);
+            background: var(--border-color);
+        }
+
+        .timeline-dot {
+            width: 44px; height: 44px;
+            border-radius: 50%; background: var(--accent-color);
+            color: white; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.2rem; flex-shrink: 0; z-index: 1;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .timeline-content { flex: 1; padding-top: 6px; }
+
+        .timeline-status {
+            font-weight: 700; font-size: 1.1rem; color: var(--text-primary); font-family:'Playfair Display', serif;
+        }
+
+        .timeline-note { font-size: 0.95rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+        .timeline-time { font-size: 0.85rem; color: var(--text-muted); opacity: 0.8; margin-top: 0.4rem; font-weight: 500; }
+
+        .no-data {
+            text-align: center; padding: 40px;
+            color: var(--text-muted); font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body class="animate-on-load">
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="nav-links-left">
+        <a th:href="@{/buyer/dashboard}" class="nav-item" data-i18n="nav_home">Home</a>
+        <a th:href="@{/buyer/dashboard#categories}" class="nav-item" data-i18n="nav_categories">Categories</a>
+        <a th:href="@{/buyer/dashboard#artisans}" class="nav-item" data-i18n="nav_artisans">Artisans</a>
+        <a th:href="@{/buyer/dashboard#about}" class="nav-item" data-i18n="nav_about">About</a>
+    </div>
+    
+    <div class="nav-brand-container">
+        <div class="nav-brand">GRAMEENCRAFT</div>
+        <div class="nav-subtitle" data-i18n="subtitle">Handmade Heritage From Rural Bangladesh</div>
+    </div>
+    
+    <div class="nav-links-right">
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+            <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+            <span>|</span>
+            <button class="lang-btn" data-lang="bn" onclick="setLanguage('bn')">বাং</button>
+        </div>
+        <a th:href="@{/buyer/cart}" class="nav-item" title="Cart">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+        </a>
+    </div>
+</nav>
+
+<div class="main-container">
+
+    <a th:href="@{/buyer/orders}" class="back-btn">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        <span data-i18n="order_history">Back to Orders</span>
+    </a>
+
+    <div class="page-header">
+        <h2>🚴 Track Your Product</h2>
+        <p th:text="'Order #' + ${orderId}">Order</p>
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="progress-section">
+        <h3 style="margin-bottom:2rem;">Delivery Progress</h3>
+        <div class="progress-steps">
+
+            <div class="step"
+                 th:classappend="${latestTracking != null} ? ' done' : ''">
+                <div class="step-dot">📋</div>
+                <div class="step-label">Order Placed</div>
+            </div>
+
+            <div class="step"
+                 th:classappend="${latestTracking != null and
+                     (latestTracking.get().status.name() == 'picked_up' or
+                      latestTracking.get().status.name() == 'on_the_way' or
+                      latestTracking.get().status.name() == 'nearby' or
+                      latestTracking.get().status.name() == 'delivered')}
+                     ? ' done' :
+                     (${latestTracking != null and
+                      latestTracking.get().status.name() == 'assigned'}
+                     ? ' current' : '')">
+                <div class="step-dot">✅</div>
+                <div class="step-label">Confirmed</div>
+            </div>
+
+            <div class="step"
+                 th:classappend="${latestTracking != null and
+                     (latestTracking.get().status.name() == 'on_the_way' or
+                      latestTracking.get().status.name() == 'nearby' or
+                      latestTracking.get().status.name() == 'delivered')}
+                     ? ' done' :
+                     (${latestTracking != null and
+                      latestTracking.get().status.name() == 'picked_up'}
+                     ? ' current' : '')">
+                <div class="step-dot">📦</div>
+                <div class="step-label">Picked Up</div>
+            </div>
+
+            <div class="step"
+                 th:classappend="${latestTracking != null and
+                     (latestTracking.get().status.name() == 'nearby' or
+                      latestTracking.get().status.name() == 'delivered')}
+                     ? ' done' :
+                     (${latestTracking != null and
+                      latestTracking.get().status.name() == 'on_the_way'}
+                     ? ' current' : '')">
+                <div class="step-dot">🚴</div>
+                <div class="step-label">On the Way</div>
+            </div>
+
+            <div class="step"
+                 th:classappend="${latestTracking != null and
+                     latestTracking.get().status.name() == 'delivered'}
+                     ? ' done' :
+                     (${latestTracking != null and
+                      latestTracking.get().status.name() == 'nearby'}
+                     ? ' current' : '')">
+                <div class="step-dot">🏁</div>
+                <div class="step-label">Delivered</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Current Status -->
+    <div class="status-card" th:if="${latestTracking != null}">
+        <div class="status-icon"
+             th:switch="${latestTracking.get().status.name()}">
+            <span th:case="'assigned'">📋</span>
+            <span th:case="'picked_up'">📦</span>
+            <span th:case="'on_the_way'">🚴</span>
+            <span th:case="'nearby'">📍</span>
+            <span th:case="'delivered'">✅</span>
+            <span th:case="*">📌</span>
+        </div>
+        <div class="status-text"
+             th:text="${latestTracking.get().status}">Status</div>
+        <div class="status-note"
+             th:text="${latestTracking.get().note}">Note</div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline">
+        <h3>📍 Tracking History</h3>
+
+        <div th:if="${#lists.isEmpty(trackingHistory)}" class="no-data">
+            No tracking updates available yet.
+        </div>
+
+        <div th:each="track : ${trackingHistory}" class="timeline-item">
+            <div class="timeline-dot"
+                 th:switch="${track.status.name()}">
+                <span th:case="'assigned'">📋</span>
+                <span th:case="'picked_up'">📦</span>
+                <span th:case="'on_the_way'">🚴</span>
+                <span th:case="'nearby'">📍</span>
+                <span th:case="'delivered'">✅</span>
+                <span th:case="*">📌</span>
+            </div>
+            <div class="timeline-content">
+                <div class="timeline-status"
+                     th:text="${track.status}">Status</div>
+                <div class="timeline-note"
+                     th:text="${track.note}">Note</div>
+                <div class="timeline-time"
+                     th:text="${#temporals.format(track.updatedAt,
+                               'dd MMM yyyy, hh:mm a')}">Time</div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Toast Notifications Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+    // Sticky navbar controller
+    window.addEventListener('scroll', () => {
+        const nav = document.querySelector('.navbar');
+        if (window.scrollY > 20) {
+            nav.classList.add('scrolled');
+        } else {
+            nav.classList.remove('scrolled');
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Status — Grameen Nari Bazar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #4a235a, #7d3c98);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .navbar h1 { font-size: 20px; }
+        .nav-links { display: flex; gap: 15px; }
+        .nav-links a {
+            color: white; text-decoration: none;
+            font-size: 14px; padding: 7px 14px;
+            border-radius: 6px; transition: background 0.3s;
+        }
+        .nav-links a:hover { background: rgba(255,255,255,0.2); }
+        .nav-links a.logout { background: rgba(255,255,255,0.2); }
+
+        .main { padding: 30px; max-width: 700px; margin: 0 auto; }
+
+        .back-btn {
+            display: inline-block; margin-bottom: 20px;
+            color: #7d3c98; text-decoration: none;
+            font-size: 14px; font-weight: 600;
+        }
+
+        .back-btn:hover { text-decoration: underline; }
+
+        .page-header { margin-bottom: 24px; }
+        .page-header h2 { color: #4a235a; font-size: 22px; }
+        .page-header p { color: #666; font-size: 14px; margin-top: 5px; }
+
+        /* ── Current Status ── */
+        .current-status {
+            background: linear-gradient(135deg, #4a235a, #7d3c98);
+            border-radius: 12px; padding: 24px;
+            margin-bottom: 24px; color: white;
+            text-align: center;
+        }
+
+        .current-status p { opacity: 0.8; font-size: 14px; }
+        .current-status .status-text {
+            font-size: 24px; font-weight: 700; margin: 10px 0;
+        }
+
+        /* ── Update Form ── */
+        .update-form {
+            background: white; border-radius: 12px;
+            padding: 24px; margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .update-form h3 {
+            color: #4a235a; font-size: 18px;
+            margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        /* ── Status Buttons ── */
+        .status-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px; margin-bottom: 20px;
+        }
+
+        .status-option {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px; padding: 16px;
+            cursor: pointer; text-align: center;
+            transition: all 0.3s;
+        }
+
+        .status-option:has(input:checked) {
+            border-color: #7d3c98;
+            background: #f9f0ff;
+        }
+
+        .status-option input { display: none; }
+
+        .status-option .s-icon { font-size: 28px; margin-bottom: 8px; }
+
+        .status-option .s-label {
+            font-size: 13px; font-weight: 600; color: #333;
+        }
+
+        .form-group { margin-bottom: 16px; }
+
+        label {
+            display: block; font-size: 13px;
+            font-weight: 600; color: #444; margin-bottom: 6px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%; padding: 11px 14px;
+            border: 2px solid #e0e0e0; border-radius: 8px;
+            font-size: 14px; outline: none;
+            font-family: 'Segoe UI', sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus { border-color: #7d3c98; }
+
+        .btn-submit {
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, #4a235a, #7d3c98);
+            color: white; border: none; border-radius: 8px;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+        }
+
+        .btn-submit:hover { opacity: 0.9; }
+
+        /* ── Timeline ── */
+        .timeline {
+            background: white; border-radius: 12px;
+            padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .timeline h3 {
+            color: #4a235a; font-size: 18px;
+            margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .timeline-item {
+            display: flex; gap: 16px;
+            margin-bottom: 20px; position: relative;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 19px; top: 42px;
+            width: 2px;
+            height: calc(100% - 10px);
+            background: #e0e0e0;
+        }
+
+        .timeline-dot {
+            width: 40px; height: 40px;
+            border-radius: 50%; background: #7d3c98;
+            color: white; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 16px; flex-shrink: 0; z-index: 1;
+        }
+
+        .timeline-content { flex: 1; padding-top: 4px; }
+
+        .timeline-status {
+            font-weight: 700; font-size: 15px; color: #4a235a;
+        }
+
+        .timeline-note { font-size: 13px; color: #666; margin-top: 3px; }
+
+        .timeline-time { font-size: 12px; color: #999; margin-top: 3px; }
+
+        .no-data {
+            text-align: center; padding: 30px;
+            color: #999; font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <div><h1>🚴 Grameen Nari Bazar — Delivery</h1></div>
+    <div class="nav-links">
+        <a th:href="@{/delivery/dashboard}">Dashboard</a>
+        <a th:href="@{/logout}" class="logout">Logout</a>
+    </div>
+</div>
+
+<div class="main">
+
+    <a th:href="@{/delivery/dashboard}" class="back-btn">
+        ← Dashboard এ ফিরে যান
+    </a>
+
+    <div class="page-header">
+        <h2>🔄 Status Update করুন</h2>
+        <p th:text="'Order #' + ${orderId}">Order</p>
+    </div>
+
+    <!-- Current Status -->
+    <div class="current-status" th:if="${latestStatus != null}">
+        <p>বর্তমান Status</p>
+        <div class="status-text"
+             th:text="${latestStatus.get().status}">Status</div>
+        <p th:text="${latestStatus.get().note}">Note</p>
+    </div>
+
+    <!-- Update Form -->
+    <div class="update-form">
+        <h3>নতুন Status দিন</h3>
+
+        <form th:action="@{/delivery/status/update}" method="post">
+            <input type="hidden" name="orderId"
+                   th:value="${orderId}"/>
+
+            <!-- Status Options -->
+            <div class="status-options">
+                <div class="status-option">
+                    <input type="radio" name="status"
+                           value="picked_up" id="s1"/>
+                    <label for="s1">
+                        <div class="s-icon">📦</div>
+                        <div class="s-label">Picked Up</div>
+                    </label>
+                </div>
+
+                <div class="status-option">
+                    <input type="radio" name="status"
+                           value="on_the_way" id="s2"/>
+                    <label for="s2">
+                        <div class="s-icon">🚴</div>
+                        <div class="s-label">On the Way</div>
+                    </label>
+                </div>
+
+                <div class="status-option">
+                    <input type="radio" name="status"
+                           value="nearby" id="s3"/>
+                    <label for="s3">
+                        <div class="s-icon">📍</div>
+                        <div class="s-label">Reached Nearby</div>
+                    </label>
+                </div>
+
+                <div class="status-option">
+                    <input type="radio" name="status"
+                           value="delivered" id="s4"/>
+                    <label for="s4">
+                        <div class="s-icon">✅</div>
+                        <div class="s-label">Delivered</div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Note -->
+            <div class="form-group">
+                <label>Note (optional)</label>
+                <input type="text" name="note"
+                       placeholder="কোনো message থাকলে লিখুন"/>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                ✅ Status Update করুন
+            </button>
+
+        </form>
+    </div>
+
+    <!-- Tracking History -->
+    <div class="timeline">
+        <h3>📍 Tracking History</h3>
+
+        <div th:if="${#lists.isEmpty(trackingHistory)}" class="no-data">
+            এখনো কোনো tracking নেই
+        </div>
+
+        <div th:each="track : ${trackingHistory}" class="timeline-item">
+            <div class="timeline-dot"
+                 th:switch="${track.status.name()}">
+                <span th:case="'assigned'">📋</span>
+                <span th:case="'picked_up'">📦</span>
+                <span th:case="'on_the_way'">🚴</span>
+                <span th:case="'nearby'">📍</span>
+                <span th:case="'delivered'">✅</span>
+                <span th:case="*">📌</span>
+            </div>
+            <div class="timeline-content">
+                <div class="timeline-status"
+                     th:text="${track.status}">Status</div>
+                <div class="timeline-note"
+                     th:text="${track.note}">Note</div>
+                <div class="timeline-time"
+                     th:text="${#temporals.format(track.updatedAt,
+                               'dd MMM yyyy, hh:mm a')}">Time</div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

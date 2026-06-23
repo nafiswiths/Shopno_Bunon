@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller Dashboard — Grameen Nari Bazar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* ── Navbar ── */
+        .navbar {
+            background: linear-gradient(135deg, #1a472a, #2d6a4f);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .navbar h1 { font-size: 20px; }
+        .navbar p { font-size: 13px; opacity: 0.8; }
+
+        .nav-links { display: flex; gap: 15px; align-items: center; }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 7px 14px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+
+        .nav-links a:hover { background: rgba(255,255,255,0.2); }
+
+        .nav-links a.logout {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+
+        /* ── Main ── */
+        .main { padding: 30px; max-width: 1200px; margin: 0 auto; }
+
+        .welcome {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border-left: 5px solid #2d6a4f;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .welcome h2 { color: #1a472a; font-size: 22px; }
+        .welcome p { color: #666; margin-top: 5px; font-size: 14px; }
+
+        /* ── Stats ── */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-top: 4px solid #2d6a4f;
+        }
+
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1a472a;
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 6px;
+        }
+
+        /* ── Quick Actions ── */
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .action-btn {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            text-decoration: none;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            border-color: #2d6a4f;
+        }
+
+        .action-btn .icon { font-size: 32px; margin-bottom: 10px; }
+        .action-btn .title { font-weight: 600; font-size: 15px; }
+        .action-btn .desc { font-size: 12px; color: #888; margin-top: 4px; }
+
+        /* ── Recent Orders ── */
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .section h3 {
+            color: #1a472a;
+            font-size: 18px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-size: 13px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px;
+            font-size: 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover td { background: #f9f9f9; }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-placed    { background: #fff3cd; color: #856404; }
+        .status-confirmed { background: #cce5ff; color: #004085; }
+        .status-delivered { background: #d4edda; color: #155724; }
+        .status-on_the_way{ background: #e2d9f3; color: #4a235a; }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <div>
+        <h1>🌿 Grameen Nari Bazar</h1>
+        <p th:text="${seller.shopName}">Shop Name</p>
+    </div>
+    <div class="nav-links">
+        <a th:href="@{/seller/dashboard}">Dashboard</a>
+        <a th:href="@{/seller/products}">Products</a>
+        <a th:href="@{/seller/orders}">Orders</a>
+        <a th:href="@{/logout}" class="logout">Logout</a>
+    </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+    <!-- Welcome -->
+    <div class="welcome">
+        <h2>স্বাগতম, <span th:text="${seller.user.name}">Seller</span>! 👋</h2>
+        <p th:text="${seller.shopName + ' — আপনার shop এর overview নিচে দেখুন'}">
+            Shop overview
+        </p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="number" th:text="${totalOrders}">0</div>
+            <div class="label">মোট Orders</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" th:text="${totalProducts}">0</div>
+            <div class="label">মোট Products</div>
+        </div>
+        <div class="stat-card">
+            <div class="number">৳ <span th:text="${totalSales}">0</span></div>
+            <div class="label">মোট Sales</div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="actions">
+        <a th:href="@{/seller/products}" class="action-btn">
+            <div class="icon">📦</div>
+            <div class="title">Products</div>
+            <div class="desc">Product add, update, delete</div>
+        </a>
+        <a th:href="@{/seller/orders}" class="action-btn">
+            <div class="icon">🛒</div>
+            <div class="title">Orders</div>
+            <div class="desc">সব orders দেখুন</div>
+        </a>
+        <a th:href="@{/seller/orders}" class="action-btn">
+            <div class="icon">📊</div>
+            <div class="title">Sales Report</div>
+            <div class="desc">বিক্রির হিসাব দেখুন</div>
+        </a>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="section">
+        <h3>🛒 সাম্প্রতিক Orders</h3>
+
+        <div th:if="${#lists.isEmpty(recentOrders)}" class="no-data">
+            এখনো কোনো order আসেনি
+        </div>
+
+        <table th:if="${!#lists.isEmpty(recentOrders)}">
+            <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Buyer</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="order : ${recentOrders}">
+                <td th:text="'#' + ${order.orderId}">ID</td>
+                <td th:text="${order.buyer.name}">Buyer</td>
+                <td th:text="'৳ ' + ${order.totalAmount}">Amount</td>
+                <td>
+                        <span class="status-badge"
+                              th:classappend="'status-' + ${order.orderStatus}"
+                              th:text="${order.orderStatus}">
+                        </span>
+                </td>
+                <td th:text="${#temporals.format(order.createdAt, 'dd MMM yyyy')}">
+                    Date
+                </td>
+                <td>
+                    <a th:href="@{/seller/tracking/{id}(id=${order.orderId})}"
+                       style="color:#2d6a4f; font-size:13px;">
+                        Track করুন
+                    </a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+</body>
+</html>
